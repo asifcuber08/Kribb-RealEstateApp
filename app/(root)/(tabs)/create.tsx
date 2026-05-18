@@ -25,9 +25,11 @@ const MIN_PRICE = 1;
 const MAX_PRICE = 999_999_999;
 
 const inputClass =
-  "bg-white border border-gray-200 rounded-2xl px-4 py-3 text-gray-800";
-const labelClass = "text-sm font-semibold text-gray-700 mb-1.5";
-const sectionClass = "mb-5";
+  "bg-gray-50 border border-gray-200 rounded-2xl px-4 py-4 text-gray-800";
+
+const labelClass = "text-sm font-semibold text-gray-700 mb-2";
+
+const cardClass = "bg-white rounded-3xl p-5 border border-gray-100 mb-5";
 
 interface FormState {
   title: string;
@@ -69,7 +71,6 @@ export default function Create() {
 
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
 
-  // Loading states
   const [submitting, setSubmitting] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [detectingLocation, setDetectingLocation] = useState(false);
@@ -77,9 +78,9 @@ export default function Create() {
   const updateForm = (fields: Partial<FormState>) =>
     setForm((prev) => ({ ...prev, ...fields }));
 
-  // Image Picker
   const handlePickImages = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
     if (!permission.granted) {
       Alert.alert(
         "Permission Required",
@@ -128,8 +129,8 @@ export default function Create() {
         uploadedUrls.push(urlData.publicUrl);
         previewUris.push(asset.uri);
       } catch (err) {
-        console.error("Upload error:", err);
-        Alert.alert("Upload Failed", "One or more images failed to upload.");
+        console.error(err);
+        Alert.alert("Upload Failed");
       }
     }
 
@@ -137,10 +138,10 @@ export default function Create() {
       images: [...form.images, ...uploadedUrls],
       localImages: [...form.localImages, ...previewUris],
     });
+
     setUploadingImages(false);
   };
 
-  // Image Remover
   const handleRemoveImage = (index: number) => {
     updateForm({
       images: form.images.filter((_, i) => i !== index),
@@ -148,17 +149,14 @@ export default function Create() {
     });
   };
 
-  // Location Detection
   const handleDetectLocation = async () => {
     setDetectingLocation(true);
 
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
+
       if (status !== "granted") {
-        Alert.alert(
-          "Permission Denied",
-          "Location permission is required to detect coordinates."
-        );
+        Alert.alert("Permission Denied", "Location permission is required.");
         return;
       }
 
@@ -170,14 +168,13 @@ export default function Create() {
         latitude: String(location.coords.latitude),
         longitude: String(location.coords.longitude),
       });
-    } catch (err) {
-      Alert.alert("Error", "Could not detect location. Enter manually.");
+    } catch {
+      Alert.alert("Error", "Could not detect location.");
     } finally {
       setDetectingLocation(false);
     }
   };
 
-  // Submit
   const handleSubmit = async () => {
     if (!form.title.trim())
       return Alert.alert("Validation", "Title is required.");
@@ -186,18 +183,16 @@ export default function Create() {
       return Alert.alert("Validation", "Price is required.");
 
     const priceNum = Number(form.price);
+
     if (isNaN(priceNum) || priceNum < MIN_PRICE)
-      return Alert.alert("Validation", "Price must be greater than ₹0.");
-    if (priceNum > MAX_PRICE)
-      return Alert.alert(
-        "Validation",
-        `Price cannot exceed ₹${MAX_PRICE.toLocaleString("en-IN")}.`
-      );
+      return Alert.alert("Validation", "Invalid price.");
 
     if (!form.address.trim())
       return Alert.alert("Validation", "Address is required.");
+
     if (!form.city.trim())
       return Alert.alert("Validation", "City is required.");
+
     if (form.images.length === 0)
       return Alert.alert("Validation", "Please upload at least one image.");
 
@@ -223,62 +218,81 @@ export default function Create() {
     setSubmitting(false);
 
     if (error) {
-      Alert.alert("Error", "Failed to create property. Please try again.");
       console.error(error);
+      Alert.alert("Error", "Failed to create property.");
       return;
     }
 
     setForm(INITIAL_FORM);
-    Alert.alert("Success! 🎉", "Property listed successfully.", [
-      { text: "OK", onPress: () => router.replace("/(root)/(tabs)") },
+
+    Alert.alert("Success 🎉", "Property listed successfully.", [
+      {
+        text: "OK",
+        onPress: () => router.replace("/(root)/(tabs)"),
+      },
     ]);
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-[#F8FAFC]">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
       >
         {/* Header */}
-        <View className="flex-row items-center px-5 pt-4 pb-3">
-          <Text className="text-2xl font-bold text-gray-900 flex-1">
-            Add Property
-          </Text>
+        <View className="px-5 pt-5 pb-6 bg-white border-b border-gray-100">
+          <View className="flex-row items-center justify-between">
+            <View>
+              <Text className="text-3xl font-extrabold text-gray-900">
+                Add Property
+              </Text>
+
+              <Text className="text-gray-500 mt-1">
+                Create and publish a new listing
+              </Text>
+            </View>
+
+            <View className="bg-blue-100 p-3 rounded-2xl">
+              <Ionicons name="business-outline" size={24} color="#2563EB" />
+            </View>
+          </View>
         </View>
 
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 120 }}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            padding: 20,
+            paddingBottom: 120,
+          }}
         >
-          {/* Images */}
-          <View className={sectionClass}>
-            <Text className={labelClass}>
-              Photos{" "}
-              <Text className="text-gray-400 font-normal">(up to 6)</Text>
-            </Text>
+          {/* Photos */}
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons name="image-outline" size={22} color="#2563EB" />
+
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Photos
+              </Text>
+            </View>
 
             <View className="flex-row flex-wrap gap-3">
               {form.localImages.map((uri, index) => (
                 <View key={index} className="relative">
-                  <Image
-                    source={{ uri }}
-                    className="w-24 h-24 rounded-2xl"
-                    resizeMode="cover"
-                  />
+                  <Image source={{ uri }} className="w-24 h-24 rounded-3xl" />
+
                   {index === 0 && (
-                    <View className="absolute top-1 left-1 bg-blue-600 px-1.5 py-0.5 rounded-full">
-                      <Text className="text-white text-[9px] font-bold">
+                    <View className="absolute top-2 left-2 bg-blue-600 px-2 py-1 rounded-full">
+                      <Text className="text-white text-[10px] font-bold">
                         COVER
                       </Text>
                     </View>
                   )}
+
                   <TouchableOpacity
                     onPress={() => handleRemoveImage(index)}
-                    className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full items-center justify-center"
+                    className="absolute -top-2 -right-2 bg-red-500 rounded-full p-1"
                   >
-                    <Ionicons name="close" size={11} color="white" />
+                    <Ionicons name="close" size={12} color="white" />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -287,18 +301,21 @@ export default function Create() {
                 <TouchableOpacity
                   onPress={handlePickImages}
                   disabled={uploadingImages}
-                  className="w-24 h-24 rounded-2xl bg-white border-2 border-dashed border-gray-300 items-center justify-center"
+                  className="w-24 h-24 rounded-3xl bg-blue-50 border-2 border-dashed border-blue-200 items-center justify-center"
                 >
                   {uploadingImages ? (
-                    <ActivityIndicator size="small" color="#2563EB" />
+                    <ActivityIndicator color="#2563EB" />
                   ) : (
                     <>
                       <Ionicons
-                        name="camera-outline"
-                        size={22}
-                        color="#9CA3AF"
+                        name="image-outline"
+                        size={24}
+                        color="#2563EB"
                       />
-                      <Text className="text-gray-400 text-xs mt-1">Add</Text>
+
+                      <Text className="text-blue-600 text-xs mt-1 font-medium">
+                        Upload
+                      </Text>
                     </>
                   )}
                 </TouchableOpacity>
@@ -307,63 +324,98 @@ export default function Create() {
           </View>
 
           {/* Basic Info */}
-          <View className={sectionClass}>
-            <Text className={labelClass}>Title</Text>
-            <TextInput
-              className={inputClass}
-              placeholder="e.g. Modern 3BHK in Bandra"
-              placeholderTextColor="#9CA3AF"
-              value={form.title}
-              onChangeText={(v) => updateForm({ title: v })}
-            />
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons
+                name="document-text-outline"
+                size={22}
+                color="#2563EB"
+              />
+
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Basic Information
+              </Text>
+            </View>
+
+            <View className="mb-5">
+              <Text className={labelClass}>Title</Text>
+
+              <TextInput
+                className={inputClass}
+                placeholder="Modern 3BHK in Bandra"
+                placeholderTextColor="#9CA3AF"
+                value={form.title}
+                onChangeText={(v) => updateForm({ title: v })}
+              />
+            </View>
+
+            <View>
+              <Text className={labelClass}>Description</Text>
+
+              <TextInput
+                className={`${inputClass} h-28`}
+                placeholder="Describe the property..."
+                placeholderTextColor="#9CA3AF"
+                multiline
+                textAlignVertical="top"
+                value={form.description}
+                onChangeText={(v) => updateForm({ description: v })}
+              />
+            </View>
           </View>
 
-          <View className={sectionClass}>
-            <Text className={labelClass}>Description</Text>
-            <TextInput
-              className={`${inputClass} h-24`}
-              placeholder="Describe the property..."
-              placeholderTextColor="#9CA3AF"
-              value={form.description}
-              onChangeText={(v) => updateForm({ description: v })}
-              multiline
-              textAlignVertical="top"
-            />
-          </View>
+          {/* Pricing */}
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons name="cash-outline" size={22} color="#2563EB" />
 
-          {/* Price */}
-          <View className={sectionClass}>
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Pricing
+              </Text>
+            </View>
+
             <Text className={labelClass}>Price (₹)</Text>
+
             <TextInput
               className={inputClass}
-              placeholder="e.g. 5000000"
+              placeholder="5000000"
               placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
               value={form.price}
               onChangeText={(v) => updateForm({ price: v })}
-              keyboardType="numeric"
             />
-            <Text className="text-xs text-gray-400 mt-1.5 ml-1">
+
+            <Text className="text-xs text-gray-400 mt-2 ml-1">
               Valid range: ₹1 – ₹{MAX_PRICE.toLocaleString("en-IN")}
             </Text>
           </View>
 
-          {/* Property Type */}
-          <View className={sectionClass}>
+          {/* Property Details */}
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons name="home-outline" size={22} color="#2563EB" />
+
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Property Details
+              </Text>
+            </View>
+
             <Text className={labelClass}>Property Type</Text>
-            <View className="flex-row flex-wrap gap-2">
+
+            <View className="flex-row flex-wrap gap-2 mb-5">
               {TYPES.map((t) => (
                 <TouchableOpacity
                   key={t}
                   onPress={() => updateForm({ type: t })}
-                  className={`px-4 py-2 rounded-full border ${
+                  className={`px-5 py-3 rounded-2xl border ${
                     form.type === t
                       ? "bg-blue-600 border-blue-600"
                       : "bg-white border-gray-200"
                   }`}
                 >
                   <Text
-                    className={`text-sm font-semibold capitalize ${
-                      form.type === t ? "text-white" : "text-gray-600"
+                    className={`font-semibold capitalize ${
+                      form.type === t ? "text-white" : "text-gray-700"
                     }`}
                   >
                     {t}
@@ -371,106 +423,121 @@ export default function Create() {
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
 
-          {/* Bedrooms / Bathrooms */}
-          <View className="flex-row gap-4 mb-5">
-            <Counter
-              label="Bedrooms"
-              value={form.bedrooms}
-              onChange={(v) => updateForm({ bedrooms: v })}
-            />
-            <Counter
-              label="Bathrooms"
-              value={form.bathrooms}
-              onChange={(v) => updateForm({ bathrooms: v })}
-            />
-          </View>
+            <View className="flex-row gap-4 mb-5">
+              <Counter
+                label="Bedrooms"
+                value={form.bedrooms}
+                onChange={(v) => updateForm({ bedrooms: v })}
+              />
 
-          <View className={sectionClass}>
-            <Text className={labelClass}>Area (sq ft)</Text>
-            <TextInput
-              className={inputClass}
-              placeholder="e.g. 1200"
-              placeholderTextColor="#9CA3AF"
-              value={form.areaSqft}
-              onChangeText={(v) => updateForm({ areaSqft: v })}
-              keyboardType="numeric"
-            />
+              <Counter
+                label="Bathrooms"
+                value={form.bathrooms}
+                onChange={(v) => updateForm({ bathrooms: v })}
+              />
+            </View>
+
+            <View>
+              <Text className={labelClass}>Area (sq ft)</Text>
+
+              <TextInput
+                className={inputClass}
+                placeholder="1200"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="numeric"
+                value={form.areaSqft}
+                onChangeText={(v) => updateForm({ areaSqft: v })}
+              />
+            </View>
           </View>
 
           {/* Location */}
-          <View className={sectionClass}>
-            <Text className={labelClass}>Address</Text>
-            <TextInput
-              className={inputClass}
-              placeholder="Street address"
-              placeholderTextColor="#9CA3AF"
-              value={form.address}
-              onChangeText={(v) => updateForm({ address: v })}
-            />
-          </View>
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons name="location-outline" size={22} color="#2563EB" />
 
-          <View className={sectionClass}>
-            <Text className={labelClass}>City</Text>
-            <TextInput
-              className={inputClass}
-              placeholder="e.g. Mumbai"
-              placeholderTextColor="#9CA3AF"
-              value={form.city}
-              onChangeText={(v) => updateForm({ city: v })}
-            />
-          </View>
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Location
+              </Text>
+            </View>
 
-          {/* Coordinates */}
-          <View className={sectionClass}>
-            <View className="flex-row items-center justify-between mb-1.5">
+            <View className="mb-5">
+              <Text className={labelClass}>Address</Text>
+
+              <TextInput
+                className={inputClass}
+                placeholder="Street Address"
+                placeholderTextColor="#9CA3AF"
+                value={form.address}
+                onChangeText={(v) => updateForm({ address: v })}
+              />
+            </View>
+
+            <View className="mb-5">
+              <Text className={labelClass}>City</Text>
+
+              <TextInput
+                className={inputClass}
+                placeholder="Mumbai"
+                placeholderTextColor="#9CA3AF"
+                value={form.city}
+                onChangeText={(v) => updateForm({ city: v })}
+              />
+            </View>
+
+            <View className="flex-row items-center justify-between mb-3">
               <Text className={labelClass}>Coordinates</Text>
+
               <TouchableOpacity
                 onPress={handleDetectLocation}
                 disabled={detectingLocation}
-                className="flex-row items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-full"
+                className="flex-row items-center bg-blue-50 px-3 py-2 rounded-full"
               >
                 {detectingLocation ? (
                   <ActivityIndicator size="small" color="#2563EB" />
                 ) : (
-                  <Ionicons name="locate-outline" size={13} color="#2563EB" />
+                  <Ionicons name="locate-outline" size={14} color="#2563EB" />
                 )}
-                <Text className="text-blue-600 text-xs font-semibold">
-                  {detectingLocation ? "Detecting..." : "Detect Location"}
+
+                <Text className="text-blue-600 text-xs font-semibold ml-1">
+                  Detect
                 </Text>
               </TouchableOpacity>
             </View>
 
             <View className="flex-row gap-3">
-              <View className="flex-1">
-                <TextInput
-                  className={inputClass}
-                  placeholder="Latitude"
-                  placeholderTextColor="#9CA3AF"
-                  value={form.latitude}
-                  onChangeText={(v) => updateForm({ latitude: v })}
-                  keyboardType="numeric"
-                />
-              </View>
-              <View className="flex-1">
-                <TextInput
-                  className={inputClass}
-                  placeholder="Longitude"
-                  placeholderTextColor="#9CA3AF"
-                  value={form.longitude}
-                  onChangeText={(v) => updateForm({ longitude: v })}
-                  keyboardType="numeric"
-                />
-              </View>
+              <TextInput
+                className={`${inputClass} flex-1`}
+                placeholder="Latitude"
+                placeholderTextColor="#9CA3AF"
+                value={form.latitude}
+                onChangeText={(v) => updateForm({ latitude: v })}
+              />
+
+              <TextInput
+                className={`${inputClass} flex-1`}
+                placeholder="Longitude"
+                placeholderTextColor="#9CA3AF"
+                value={form.longitude}
+                onChangeText={(v) => updateForm({ longitude: v })}
+              />
             </View>
           </View>
 
-          {/* Toggles */}
-          <View className="gap-3 mb-5">
+          {/* Settings */}
+          <View className={cardClass}>
+            <View className="flex-row items-center mb-5">
+              <Ionicons name="options-outline" size={22} color="#2563EB" />
+
+              <Text className="text-lg font-bold text-gray-900 ml-2">
+                Property Settings
+              </Text>
+            </View>
+
             <Toggle
               label="Featured Property"
-              description="Show this in the Featured section on home"
+              description="Show this in featured listings"
               value={form.isFeatured}
               onChange={(v) => updateForm({ isFeatured: v })}
             />
@@ -480,22 +547,30 @@ export default function Create() {
           <TouchableOpacity
             onPress={handleSubmit}
             disabled={submitting || uploadingImages}
-            className="bg-blue-600 rounded-2xl py-4 items-center"
+            className="bg-blue-600 rounded-3xl py-5 items-center"
             style={{
               shadowColor: "#2563EB",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 4,
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.25,
+              shadowRadius: 10,
+              elevation: 6,
               opacity: submitting || uploadingImages ? 0.7 : 1,
             }}
           >
             {submitting ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white font-bold text-base">
-                List Property
-              </Text>
+              <View className="flex-row items-center">
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={22}
+                  color="white"
+                />
+
+                <Text className="text-white font-bold text-lg ml-2">
+                  Publish Property
+                </Text>
+              </View>
             )}
           </TouchableOpacity>
         </ScrollView>
@@ -504,7 +579,6 @@ export default function Create() {
   );
 }
 
-// ─── UI Helpers ────────────────────────────────────────────
 const Counter = ({
   label,
   value,
@@ -516,19 +590,22 @@ const Counter = ({
 }) => (
   <View className="flex-1">
     <Text className={labelClass}>{label}</Text>
-    <View className="flex-row items-center bg-white border border-gray-200 rounded-2xl overflow-hidden">
+
+    <View className="flex-row items-center bg-gray-50 border border-gray-200 rounded-2xl overflow-hidden">
       <TouchableOpacity
         onPress={() => onChange(Math.max(1, value - 1))}
-        className="w-11 h-11 items-center justify-center"
+        className="w-12 h-12 items-center justify-center"
       >
         <Ionicons name="remove" size={18} color="#374151" />
       </TouchableOpacity>
-      <Text className="flex-1 text-center text-gray-800 font-bold text-base">
+
+      <Text className="flex-1 text-center text-gray-900 font-bold text-base">
         {value}
       </Text>
+
       <TouchableOpacity
         onPress={() => onChange(value + 1)}
-        className="w-11 h-11 items-center justify-center"
+        className="w-12 h-12 items-center justify-center"
       >
         <Ionicons name="add" size={18} color="#374151" />
       </TouchableOpacity>
@@ -550,7 +627,7 @@ const Toggle = ({
   <TouchableOpacity
     onPress={() => onChange(!value)}
     className={`flex-row items-center justify-between p-4 rounded-2xl border ${
-      value ? "bg-blue-50 border-blue-200" : "bg-white border-gray-200"
+      value ? "bg-blue-50 border-blue-200" : "bg-gray-50 border-gray-200"
     }`}
   >
     <View className="flex-1 mr-3">
@@ -559,10 +636,12 @@ const Toggle = ({
       >
         {label}
       </Text>
+
       {description && (
-        <Text className="text-xs text-gray-400 mt-0.5">{description}</Text>
+        <Text className="text-xs text-gray-400 mt-1">{description}</Text>
       )}
     </View>
+
     <View
       className={`w-6 h-6 rounded-full border-2 items-center justify-center ${
         value ? "bg-blue-600 border-blue-600" : "border-gray-300"

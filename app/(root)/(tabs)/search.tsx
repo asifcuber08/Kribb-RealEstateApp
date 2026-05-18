@@ -1,4 +1,11 @@
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, FlatList } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  FlatList,
+} from "react-native";
 import React, { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,13 +22,10 @@ export default function Search() {
   const [loading, setLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
-  const { openFilters } = useLocalSearchParams<{ openFilters?: string }>();
-
-  useEffect(() => {
-    if (openFilters === "true") {
-      setShowFilters(true);
-    }
-  }, [openFilters]);
+  const { openFilters, category } = useLocalSearchParams<{
+    openFilters?: string;
+    category?: string;
+  }>();
 
   const {
     search,
@@ -36,6 +40,24 @@ export default function Search() {
     setMaxPrice,
   } = useFilterStore();
 
+  // Open Filter Modal
+  useEffect(() => {
+    if (openFilters === "true") {
+      setShowFilters(true);
+    }
+  }, [openFilters]);
+
+  // Category From Home Screen
+  useEffect(() => {
+    if (!category) return;
+
+    if (
+      ["apartment", "house", "villa", "studio"].includes(category)
+    ) {
+      setType(category as any);
+    }
+  }, [category]);
+
   const activeFilterCount = [
     type !== null,
     bedrooms !== null,
@@ -43,8 +65,13 @@ export default function Search() {
     maxPrice !== null,
   ].filter(Boolean).length;
 
-   useEffect(() => {
-    fetchResults();
+  // Fetch Results
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      fetchResults();
+    }, 0);
+
+    return () => clearTimeout(timeout);
   }, [search, type, bedrooms, minPrice, maxPrice]);
 
   const fetchResults = async () => {
@@ -53,7 +80,9 @@ export default function Search() {
     let query = supabase.from("properties").select("*");
 
     if (search) {
-      query = query.or(`title.ilike.%${search}%,city.ilike.%${search}%`);
+      query = query.or(
+        `title.ilike.%${search}%,city.ilike.%${search}%`
+      );
     }
 
     if (type) {
@@ -72,37 +101,59 @@ export default function Search() {
       query = query.lte("price", maxPrice);
     }
 
-    const { data } = await query.order("created_at", { ascending: false });
+    const { data } = await query.order("created_at", {
+      ascending: false,
+    });
 
     setResults(data ?? []);
     setLoading(false);
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-[#F8FAFC]">
       {/* Header */}
-      <View className="px-5 pt-4 pb-3">
-        <Text className="text-2xl font-bold text-gray-900 mb-4">
-          Find Property
-        </Text>
+      <View className="px-5 pt-5 pb-4 bg-white border-b border-gray-100">
+        <View className="flex-row items-center justify-between mb-5">
+          <View>
+            <Text className="text-3xl font-black text-gray-900">
+              Discover
+            </Text>
 
-        {/* Search Bar + Filter Button */}
+            <Text className="text-gray-500 mt-1">
+              Find your dream property
+            </Text>
+          </View>
+
+          <View className="w-12 h-12 rounded-2xl bg-blue-50 items-center justify-center">
+            <Ionicons
+              name="search-outline"
+              size={22}
+              color="#2563EB"
+            />
+          </View>
+        </View>
+
+        {/* Search Bar */}
         <View className="flex-row items-center gap-3">
           <View
-            className="flex-1 flex-row items-center bg-white rounded-2xl px-4 gap-3"
+            className="flex-1 flex-row items-center bg-[#F8FAFC] rounded-2xl px-4 py-1 border border-gray-100"
             style={{
               shadowColor: "#000",
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.06,
-              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.04,
+              shadowRadius: 8,
               elevation: 2,
             }}
           >
-            <Ionicons name="search-outline" size={18} color="#9CA3AF" />
+            <Ionicons
+              name="search-outline"
+              size={20}
+              color="#9CA3AF"
+            />
 
             <TextInput
-              className="flex-1 py-3 text-gray-800"
-              placeholder="Search by title or city..."
+              className="flex-1 py-3 px-3 text-gray-800 text-[15px]"
+              placeholder="Search by city or property..."
               placeholderTextColor="#9CA3AF"
               value={search}
               onChangeText={setSearch}
@@ -111,7 +162,11 @@ export default function Search() {
 
             {search.length > 0 && (
               <TouchableOpacity onPress={() => setSearch("")}>
-                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+                <Ionicons
+                  name="close-circle"
+                  size={20}
+                  color="#9CA3AF"
+                />
               </TouchableOpacity>
             )}
           </View>
@@ -119,26 +174,30 @@ export default function Search() {
           {/* Filter Button */}
           <TouchableOpacity
             onPress={() => setShowFilters(true)}
-            className={`w-12 h-12 rounded-2xl items-center justify-center ${
-              activeFilterCount > 0 ? "bg-blue-600" : "bg-white"
+            className={`w-14 h-14 rounded-2xl items-center justify-center ${
+              activeFilterCount > 0
+                ? "bg-blue-600"
+                : "bg-white border border-gray-100"
             }`}
             style={{
               shadowColor: "#000",
-              shadowOffset: { width: 0, height: 1 },
-              shadowOpacity: 0.06,
-              shadowRadius: 6,
-              elevation: 2,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.05,
+              shadowRadius: 8,
+              elevation: 3,
             }}
           >
             <Ionicons
               name="options-outline"
-              size={20}
-              color={activeFilterCount > 0 ? "#fff" : "#374151"}
+              size={22}
+              color={
+                activeFilterCount > 0 ? "#FFFFFF" : "#374151"
+              }
             />
 
             {activeFilterCount > 0 && (
-              <View className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full items-center justify-center">
-                <Text className="text-white text-[9px] font-bold">
+              <View className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 rounded-full items-center justify-center px-1">
+                <Text className="text-white text-[10px] font-bold">
                   {activeFilterCount}
                 </Text>
               </View>
@@ -146,82 +205,157 @@ export default function Search() {
           </TouchableOpacity>
         </View>
 
-        {/* Active Filter Chips */}
+        {/* Active Filters */}
         {activeFilterCount > 0 && (
-          <View className="flex-row flex-wrap gap-2 mt-3">
-            {type && (
-              <View className="flex-row items-center bg-blue-50 border border-blue-200 rounded-full px-3 py-1 gap-1">
-                <Text className="text-blue-700 text-xs font-semibold capitalize">
-                  {type}
-                </Text>
-                <TouchableOpacity onPress={() => setType(null)}>
-                  <Ionicons name="close" size={12} color="#1D4ED8" />
-                </TouchableOpacity>
-              </View>
-            )}
+          <View className="mt-4">
+            <FlatList
+              horizontal
+              data={[
+                type && {
+                  key: "type",
+                  label: type,
+                  onRemove: () => setType(null),
+                  icon: "home-outline",
+                },
 
-            {bedrooms !== null && (
-              <View className="flex-row items-center bg-blue-50 border border-blue-200 rounded-full px-3 py-1 gap-1">
-                <Ionicons name="bed-outline" size={11} color="#1D4ED8" />
-                <Text className="text-blue-700 text-xs font-semibold">
-                  {bedrooms === 4
-                    ? "4+ beds"
-                    : `${bedrooms} bed${bedrooms > 1 ? "s" : ""}`}
-                </Text>
-                <TouchableOpacity onPress={() => setBedrooms(null)}>
-                  <Ionicons name="close" size={12} color="#1D4ED8" />
-                </TouchableOpacity>
-              </View>
-            )}
+                bedrooms !== null && {
+                  key: "bedrooms",
+                  label:
+                    bedrooms === 4
+                      ? "4+ Beds"
+                      : `${bedrooms} Bed`,
+                  onRemove: () => setBedrooms(null),
+                  icon: "bed-outline",
+                },
 
-            {(minPrice !== null || maxPrice !== null) && (
-              <View className="flex-row items-center bg-blue-50 border border-blue-200 rounded-full px-3 py-1 gap-1">
-                <Text className="text-blue-700 text-xs font-semibold">
-                  {minPrice && maxPrice
-                    ? `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`
-                    : minPrice
-                    ? `From ${formatPrice(minPrice)}`
-                    : `Up to ${formatPrice(maxPrice!)}`}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => {
+                (minPrice !== null || maxPrice !== null) && {
+                  key: "price",
+                  label:
+                    minPrice && maxPrice
+                      ? `${formatPrice(
+                          minPrice
+                        )} - ${formatPrice(maxPrice)}`
+                      : minPrice
+                      ? `From ${formatPrice(minPrice)}`
+                      : `Up to ${formatPrice(maxPrice!)}`,
+                  onRemove: () => {
                     setMinPrice(null);
                     setMaxPrice(null);
-                  }}
-                >
-                  <Ionicons name="close" size={12} color="#1D4ED8" />
-                </TouchableOpacity>
-              </View>
-            )}
+                  },
+                  icon: "cash-outline",
+                },
+              ].filter(Boolean)}
+              keyExtractor={(item: any) => item.key}
+              showsHorizontalScrollIndicator={false}
+              renderItem={({ item }: any) => (
+                <View className="flex-row items-center bg-blue-50 border border-blue-100 rounded-full px-4 py-2 mr-2">
+                  <Ionicons
+                    name={item.icon}
+                    size={14}
+                    color="#2563EB"
+                  />
+
+                  <Text className="text-blue-700 text-xs font-bold ml-1.5 mr-2 capitalize">
+                    {item.label}
+                  </Text>
+
+                  <TouchableOpacity onPress={item.onRemove}>
+                    <Ionicons
+                      name="close"
+                      size={14}
+                      color="#2563EB"
+                    />
+                  </TouchableOpacity>
+                </View>
+              )}
+            />
           </View>
         )}
       </View>
 
-      {/* Result */}
+      {/* Results */}
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: 20, paddingBottom: 100 }}
+        contentContainerStyle={{
+          padding: 20,
+          paddingBottom: 120,
+        }}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => <PropertyCard property={item} />}
+        renderItem={({ item }) => (
+          <View className="mb-5">
+            <PropertyCard property={item} />
+          </View>
+        )}
         ListHeaderComponent={
-          <Text className="text-sm text-gray-400 mb-4">
-            {loading ? "Searching..." : `${results.length} properties found`}
-          </Text>
+          <View className="flex-row items-center justify-between mb-5">
+            <Text className="text-gray-500 font-medium">
+              {loading
+                ? "Searching properties..."
+                : "Properties for you"}
+            </Text>
+
+            {!loading && results.length > 0 && (
+              <View className="flex-row items-center bg-white px-3 py-2 rounded-full border border-gray-100">
+                <Ionicons
+                  name="sparkles-outline"
+                  size={14}
+                  color="#2563EB"
+                />
+
+                <Text className="text-blue-600 text-xs font-semibold ml-1">
+                  Updated
+                </Text>
+              </View>
+            )}
+          </View>
         }
         ListEmptyComponent={
           !loading ? (
-            <View className="items-center py-20">
-              <Ionicons name="search-outline" size={48} color="#D1D5DB" />
-              <Text className="text-gray-400 mt-4 text-base">
-                No properties found
+            <View className="items-center justify-center py-24">
+              <View className="w-24 h-24 bg-blue-50 rounded-full items-center justify-center mb-5">
+                <Ionicons
+                  name="search-outline"
+                  size={42}
+                  color="#2563EB"
+                />
+              </View>
+
+              <Text className="text-gray-800 text-xl font-bold">
+                No Properties Found
               </Text>
-              <Text className="text-gray-300 text-sm mt-1">
-                Try a different search or adjust filters
+
+              <Text className="text-gray-400 text-center mt-2 px-10 leading-6">
+                Try changing your filters or search using a
+                different keyword
               </Text>
+
+              <TouchableOpacity
+                onPress={() => {
+                  setSearch("");
+                  setType(null);
+                  setBedrooms(null);
+                  setMinPrice(null);
+                  setMaxPrice(null);
+                }}
+                className="mt-6 bg-blue-600 px-6 py-4 rounded-2xl"
+              >
+                <Text className="text-white font-bold">
+                  Clear Filters
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : (
-            <ActivityIndicator size="large" color="#2563EB" className="py-20" />
+            <View className="items-center justify-center py-24">
+              <ActivityIndicator
+                size="large"
+                color="#2563EB"
+              />
+
+              <Text className="text-gray-400 mt-4">
+                Finding the best properties...
+              </Text>
+            </View>
           )
         }
       />
